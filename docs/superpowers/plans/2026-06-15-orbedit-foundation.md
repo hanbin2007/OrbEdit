@@ -61,6 +61,10 @@ Create `gradle.properties`:
 group=com.orbedit
 version=0.1.0
 
+# Required: the :deobfuscateJar/decompile steps OOM ("GC overhead limit exceeded")
+# under Gradle 4.4.1's small default heap. 4 GB is comfortable on an 8 GB+ machine.
+org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=512m
+
 minecraft_version=1.7.10
 forge_version=10.13.4.1614-1.7.10
 
@@ -118,8 +122,11 @@ repositories {
 }
 
 dependencies {
-    deobfCompile "com.falsepattern:falsepatternlib-mc1.7.10:${project.fplib_version}:dev"
-    deobfCompile "com.falsepattern:worldedit-mc1.7.10:${project.worldedit_version}:dev"
+    // GTNH ForgeGradle 1.2.11 has NO deobfCompile configuration. The FalsePattern :dev jars are
+    // already deobfuscated, so plain `compile` works and also lands on the legacy runtime classpath
+    // that runClient/runServer use, so WorldEdit + FalsePatternLib load in the dev environment.
+    compile "com.falsepattern:falsepatternlib-mc1.7.10:${project.fplib_version}:dev"
+    compile "com.falsepattern:worldedit-mc1.7.10:${project.worldedit_version}:dev"
 }
 
 processResources {
@@ -549,14 +556,12 @@ Add to `WorldEditAdapter`:
         Region region = requireSelection();
         EditSession edit = newEditSession();
         try {
-            com.sk89q.worldedit.function.mask.Mask mask =
-                new com.sk89q.worldedit.function.mask.BlockMask(
-                    edit,
-                    new com.sk89q.worldedit.blocks.BaseBlock(fromBlockId, -1)); // -1 data = match any metadata
-            com.sk89q.worldedit.function.pattern.Pattern pattern =
-                new com.sk89q.worldedit.function.pattern.BlockPattern(
-                    new com.sk89q.worldedit.blocks.BaseBlock(toBlockId, toMetadata));
-            return edit.replaceBlocks(region, mask, pattern);
+            // WorldEdit 6.3.1 has TWO Pattern types; replaceBlocks(Region, Mask, Pattern) wants the
+            // legacy com.sk89q.worldedit.patterns.Pattern, not function.pattern.Pattern. Use the
+            // simpler Set<BaseBlock> overload. -1 metadata = match any data value of fromBlockId.
+            java.util.Set<com.sk89q.worldedit.blocks.BaseBlock> from =
+                java.util.Collections.singleton(new com.sk89q.worldedit.blocks.BaseBlock(fromBlockId, -1));
+            return edit.replaceBlocks(region, from, new com.sk89q.worldedit.blocks.BaseBlock(toBlockId, toMetadata));
         } catch (com.sk89q.worldedit.MaxChangedBlocksException e) {
             throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
         } finally {
@@ -565,7 +570,7 @@ Add to `WorldEditAdapter`:
     }
 ```
 
-If `replaceBlocks(Region, Mask, Pattern)` is absent in the fork, use the 6.x overload `replaceBlocks(Region, java.util.Set<BaseBlock> filter, Pattern)` with a `HashSet` containing `new BaseBlock(fromBlockId, -1)` (confirmed in Task 1.1).
+Verified at build time against the real 6.3.1 jar: the available overloads are `replaceBlocks(Region, Set<BaseBlock>, BaseBlock)`, `replaceBlocks(Region, Set<BaseBlock>, com.sk89q.worldedit.patterns.Pattern)` (legacy pattern), and `replaceBlocks(Region, Mask, com.sk89q.worldedit.patterns.Pattern)` (legacy pattern). The `Set<BaseBlock>, BaseBlock` form is the simplest and avoids the legacy Pattern type.
 
 - [ ] **Step 2: Compile**
 
