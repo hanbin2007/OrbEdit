@@ -1,0 +1,50 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        maven { name = "forge"; url = "https://maven.minecraftforge.net/" }
+        maven { url = "https://jitpack.io" }
+    }
+    dependencies {
+        classpath('com.github.GTNewHorizons:ForgeGradle:1.2.11') {
+            // This transitive dep breaks other Gradle plugins; only the GTNH FG fork has this issue.
+            exclude group: "org.eclipse.equinox"
+        }
+    }
+}
+
+apply plugin: 'forge'
+
+group = project.group
+version = project.version
+archivesBaseName = "OrbEdit"
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+minecraft {
+    version = "${project.minecraft_version}-${project.forge_version}"
+    runDir = "run"
+}
+
+repositories {
+    mavenCentral()
+    maven { name = "falsepattern"; url = "https://mvn.falsepattern.com/releases" }
+    maven { name = "enginehub";   url = "https://maven.enginehub.org/repo/" }
+}
+
+dependencies {
+    deobfCompile "com.falsepattern:falsepatternlib-mc1.7.10:${project.fplib_version}:dev"
+    deobfCompile "com.falsepattern:worldedit-mc1.7.10:${project.worldedit_version}:dev"
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mcversion", project.minecraft.version
+    filesMatching('mcmod.info') {
+        expand 'version': project.version, 'mcversion': project.minecraft.version
+    }
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = "UTF-8"
+}

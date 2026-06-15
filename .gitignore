@@ -2,3 +2,4 @@
 /.gradle/
 *.class
 .DS_Store
+/run/
