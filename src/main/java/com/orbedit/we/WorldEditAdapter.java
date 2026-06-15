@@ -98,6 +98,9 @@ public class WorldEditAdapter {
         } catch (WorldEditException e) {
             throw new WorldEditUnavailableException("Copy failed: " + e.getMessage());
         } finally {
+            // copy reads the world into a clipboard; it does not mutate the world, so unlike
+            // fill/replace/delete it intentionally does NOT call finish()/session.remember()
+            // (clipboard copies are not undo-tracked, matching vanilla WorldEdit).
             edit.flushQueue();
         }
         return region.getArea();
