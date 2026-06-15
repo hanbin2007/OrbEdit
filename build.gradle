@@ -33,8 +33,12 @@ repositories {
 }
 
 dependencies {
-    deobfCompile "com.falsepattern:falsepatternlib-mc1.7.10:${project.fplib_version}:dev"
-    deobfCompile "com.falsepattern:worldedit-mc1.7.10:${project.worldedit_version}:dev"
+    // FalsePattern publishes already-deobfuscated dev jars (':dev' classifier), so plain `compile`
+    // works without a deobf step. GTNH ForgeGradle 1.2.11 has no `deobfCompile`/`devOnlyNonPublishable`
+    // configuration. `compile` also feeds the legacy runtime classpath that runClient/runServer use,
+    // so WorldEdit Enhanced + FalsePatternLib load in the dev environment.
+    compile "com.falsepattern:falsepatternlib-mc1.7.10:${project.fplib_version}:dev"
+    compile "com.falsepattern:worldedit-mc1.7.10:${project.worldedit_version}:dev"
 }
 
 processResources {

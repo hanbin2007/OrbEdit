@@ -10,15 +10,14 @@ import com.sk89q.worldedit.blocks.BaseBlock;
 import com.sk89q.worldedit.entity.Player;
 import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard;
 import com.sk89q.worldedit.forge.ForgeWorldEdit;
-import com.sk89q.worldedit.function.mask.BlockMask;
-import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.function.operation.ForwardExtentCopy;
 import com.sk89q.worldedit.function.operation.Operations;
-import com.sk89q.worldedit.function.pattern.BlockPattern;
-import com.sk89q.worldedit.function.pattern.Pattern;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import net.minecraft.entity.player.EntityPlayerMP;
+
+import java.util.Collections;
+import java.util.Set;
 
 /**
  * Single seam between OrbEdit and WorldEdit. All world mutation goes through here so the rest of
@@ -74,9 +73,11 @@ public class WorldEditAdapter {
         Region region = requireSelection();
         EditSession edit = newEditSession();
         try {
-            Mask mask = new BlockMask(edit, new BaseBlock(fromBlockId, -1)); // -1 data = match any metadata
-            Pattern pattern = new BlockPattern(new BaseBlock(toBlockId, toMetadata));
-            return edit.replaceBlocks(region, mask, pattern);
+            // WorldEdit 6.3.1 has two Pattern types; replaceBlocks(Region, Mask, Pattern) wants the
+            // legacy com.sk89q.worldedit.patterns.Pattern. Use the simpler Set<BaseBlock> overload
+            // instead. -1 metadata = match any data value of fromBlockId.
+            Set<BaseBlock> from = Collections.singleton(new BaseBlock(fromBlockId, -1));
+            return edit.replaceBlocks(region, from, new BaseBlock(toBlockId, toMetadata));
         } catch (MaxChangedBlocksException e) {
             throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
         } finally {
