@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "orbedit",
+    "name": "OrbEdit",
+    "description": "Intuitive structure editing for Minecraft 1.7.10, built on WorldEdit Enhanced.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "authorList": ["zhb"],
+    "credits": "FalsePattern for WorldEdit Enhanced and FalsePatternLib",
+    "logoFile": "",
+    "screenshots": [],
+    "requiredMods": ["falsepatternlib", "worldedit"],
+    "dependencies": ["falsepatternlib", "worldedit"]
+  }
+]
