@@ -3,6 +3,7 @@ package com.orbedit.core;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * One PlayerSession per player UUID. Server-side. Mutated on the main server thread; the
@@ -14,14 +15,14 @@ public class SessionManager {
 
     private final Map<UUID, PlayerSession> sessions = new ConcurrentHashMap<UUID, PlayerSession>();
 
-    /** Returns the player's session, creating it on first access. */
+    /** Returns the player's session, creating it on first access (atomic get-or-create). */
     public PlayerSession get(UUID playerId) {
-        PlayerSession session = sessions.get(playerId);
-        if (session == null) {
-            session = new PlayerSession();
-            sessions.put(playerId, session);
-        }
-        return session;
+        return sessions.computeIfAbsent(playerId, new Function<UUID, PlayerSession>() {
+            @Override
+            public PlayerSession apply(UUID id) {
+                return new PlayerSession();
+            }
+        });
     }
 
     /** Drops a player's session (call on logout). */
