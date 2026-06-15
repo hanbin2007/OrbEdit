@@ -499,13 +499,14 @@ Add these methods to `WorldEditAdapter` (above the `wePlayer()` accessor):
     public int fill(int blockId, int metadata) throws WorldEditUnavailableException {
         Region region = requireSelection();
         EditSession edit = newEditSession();
-        int changed;
         try {
-            changed = edit.setBlocks(region, new com.sk89q.worldedit.blocks.BaseBlock(blockId, metadata));
+            return edit.setBlocks(region, new com.sk89q.worldedit.blocks.BaseBlock(blockId, metadata));
+        } catch (com.sk89q.worldedit.MaxChangedBlocksException e) {
+            // setBlocks throws this CHECKED exception when the edit exceeds the session block limit.
+            throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
         } finally {
-            finish(edit);
+            finish(edit); // record partial changes for undo + flush
         }
-        return changed;
     }
 
     /** Sets the current selection to air. Returns blocks changed. */
@@ -547,7 +548,6 @@ Add to `WorldEditAdapter`:
     public int replace(int fromBlockId, int toBlockId, int toMetadata) throws WorldEditUnavailableException {
         Region region = requireSelection();
         EditSession edit = newEditSession();
-        int changed;
         try {
             com.sk89q.worldedit.function.mask.Mask mask =
                 new com.sk89q.worldedit.function.mask.BlockMask(
@@ -556,11 +556,12 @@ Add to `WorldEditAdapter`:
             com.sk89q.worldedit.function.pattern.Pattern pattern =
                 new com.sk89q.worldedit.function.pattern.BlockPattern(
                     new com.sk89q.worldedit.blocks.BaseBlock(toBlockId, toMetadata));
-            changed = edit.replaceBlocks(region, mask, pattern);
+            return edit.replaceBlocks(region, mask, pattern);
+        } catch (com.sk89q.worldedit.MaxChangedBlocksException e) {
+            throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
         } finally {
             finish(edit);
         }
-        return changed;
     }
 ```
 
