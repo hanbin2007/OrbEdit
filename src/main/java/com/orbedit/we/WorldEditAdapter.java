@@ -1,0 +1,115 @@
+package com.orbedit.we;
+
+import com.sk89q.worldedit.EditSession;
+import com.sk89q.worldedit.IncompleteRegionException;
+import com.sk89q.worldedit.LocalSession;
+import com.sk89q.worldedit.MaxChangedBlocksException;
+import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.WorldEditException;
+import com.sk89q.worldedit.blocks.BaseBlock;
+import com.sk89q.worldedit.entity.Player;
+import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard;
+import com.sk89q.worldedit.forge.ForgeWorldEdit;
+import com.sk89q.worldedit.function.mask.BlockMask;
+import com.sk89q.worldedit.function.mask.Mask;
+import com.sk89q.worldedit.function.operation.ForwardExtentCopy;
+import com.sk89q.worldedit.function.operation.Operations;
+import com.sk89q.worldedit.function.pattern.BlockPattern;
+import com.sk89q.worldedit.function.pattern.Pattern;
+import com.sk89q.worldedit.regions.Region;
+import com.sk89q.worldedit.session.ClipboardHolder;
+import net.minecraft.entity.player.EntityPlayerMP;
+
+/**
+ * Single seam between OrbEdit and WorldEdit. All world mutation goes through here so the rest of
+ * OrbEdit never imports sk89q types. Methods must be called on the server thread.
+ *
+ * API verified against WorldEdit 6.3.1 (FalsePattern fork): setBlocks/replaceBlocks throw checked
+ * MaxChangedBlocksException; getSelection throws checked IncompleteRegionException; Operations
+ * .completeLegacy throws checked MaxChangedBlocksException; ClipboardHolder takes (Clipboard, WorldData).
+ */
+public class WorldEditAdapter {
+
+    private final Player wePlayer;
+    private final LocalSession session;
+
+    public WorldEditAdapter(EntityPlayerMP mcPlayer) {
+        this.wePlayer = ForgeWorldEdit.inst.wrap(mcPlayer);
+        this.session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+    }
+
+    /** @return the player's current WorldEdit selection region. */
+    public Region requireSelection() throws WorldEditUnavailableException {
+        try {
+            return session.getSelection(wePlayer.getWorld());
+        } catch (IncompleteRegionException e) {
+            throw new WorldEditUnavailableException(
+                "Make a WorldEdit selection first (//wand, then left/right click two corners).");
+        }
+    }
+
+    /** Fills the current selection with the given block id + metadata. Returns blocks changed. */
+    public int fill(int blockId, int metadata) throws WorldEditUnavailableException {
+        Region region = requireSelection();
+        EditSession edit = newEditSession();
+        try {
+            return edit.setBlocks(region, new BaseBlock(blockId, metadata));
+        } catch (MaxChangedBlocksException e) {
+            throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
+        } finally {
+            finish(edit);
+        }
+    }
+
+    /** Sets the current selection to air. Returns blocks changed. */
+    public int delete() throws WorldEditUnavailableException {
+        return fill(0, 0); // block id 0 = air
+    }
+
+    /**
+     * Replaces all occurrences of fromBlockId (any metadata) within the selection with
+     * toBlockId + toMetadata. Returns blocks changed.
+     */
+    public int replace(int fromBlockId, int toBlockId, int toMetadata) throws WorldEditUnavailableException {
+        Region region = requireSelection();
+        EditSession edit = newEditSession();
+        try {
+            Mask mask = new BlockMask(edit, new BaseBlock(fromBlockId, -1)); // -1 data = match any metadata
+            Pattern pattern = new BlockPattern(new BaseBlock(toBlockId, toMetadata));
+            return edit.replaceBlocks(region, mask, pattern);
+        } catch (MaxChangedBlocksException e) {
+            throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
+        } finally {
+            finish(edit);
+        }
+    }
+
+    /** Copies the current selection into the player's WorldEdit clipboard. Returns blocks copied. */
+    public int copy() throws WorldEditUnavailableException {
+        Region region = requireSelection();
+        EditSession edit = newEditSession();
+        try {
+            BlockArrayClipboard clipboard = new BlockArrayClipboard(region);
+            clipboard.setOrigin(region.getMinimumPoint());
+            ForwardExtentCopy copyOp =
+                new ForwardExtentCopy(edit, region, clipboard, region.getMinimumPoint());
+            Operations.completeLegacy(copyOp);
+            session.setClipboard(new ClipboardHolder(clipboard, wePlayer.getWorld().getWorldData()));
+        } catch (WorldEditException e) {
+            throw new WorldEditUnavailableException("Copy failed: " + e.getMessage());
+        } finally {
+            edit.flushQueue();
+        }
+        return region.getArea();
+    }
+
+    private EditSession newEditSession() {
+        return session.createEditSession(wePlayer);
+    }
+
+    /** Records the edit for WorldEdit undo and flushes pending block changes. */
+    private void finish(EditSession editSession) {
+        editSession.flushQueue();
+        session.remember(editSession);
+    }
+}
