@@ -39,6 +39,8 @@ dependencies {
     // so WorldEdit Enhanced + FalsePatternLib load in the dev environment.
     compile "com.falsepattern:falsepatternlib-mc1.7.10:${project.fplib_version}:dev"
     compile "com.falsepattern:worldedit-mc1.7.10:${project.worldedit_version}:dev"
+
+    testImplementation "junit:junit:4.12"
 }
 
 processResources {
