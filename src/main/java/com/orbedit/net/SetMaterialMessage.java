@@ -1,0 +1,56 @@
+package com.orbedit.net;
+
+import com.orbedit.core.ServerThreadQueue;
+import com.orbedit.core.SessionManager;
+import cpw.mods.fml.common.network.simpleimpl.IMessage;
+import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
+import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.player.EntityPlayerMP;
+
+/** Client -> server: set the player's current material (block id + metadata). */
+public class SetMaterialMessage implements IMessage {
+    private int blockId;
+    private int meta;
+
+    public SetMaterialMessage() {}
+
+    public SetMaterialMessage(int blockId, int meta) {
+        this.blockId = blockId;
+        this.meta = meta;
+    }
+
+    public int getBlockId() {
+        return blockId;
+    }
+
+    public int getMeta() {
+        return meta;
+    }
+
+    @Override
+    public void toBytes(ByteBuf buf) {
+        buf.writeInt(blockId);
+        buf.writeInt(meta);
+    }
+
+    @Override
+    public void fromBytes(ByteBuf buf) {
+        blockId = buf.readInt();
+        meta = buf.readInt();
+    }
+
+    public static class Handler implements IMessageHandler<SetMaterialMessage, IMessage> {
+        @Override
+        public IMessage onMessage(final SetMaterialMessage msg, MessageContext ctx) {
+            final EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+            ServerThreadQueue.enqueue(new Runnable() {
+                @Override
+                public void run() {
+                    SessionManager.INSTANCE.get(player.getUniqueID()).setMaterial(msg.blockId, msg.meta);
+                }
+            });
+            return null;
+        }
+    }
+}

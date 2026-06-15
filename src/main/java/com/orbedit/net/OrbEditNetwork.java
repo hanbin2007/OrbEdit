@@ -17,5 +17,6 @@ public final class OrbEditNetwork {
     /** Registers all messages. */
     public static void init() {
         CHANNEL.registerMessage(SetPowerMessage.Handler.class, SetPowerMessage.class, nextId++, Side.SERVER);
+        CHANNEL.registerMessage(SetMaterialMessage.Handler.class, SetMaterialMessage.class, nextId++, Side.SERVER);
     }
 }
