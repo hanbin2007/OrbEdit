@@ -14,7 +14,7 @@ buildscript {
 
 apply plugin: 'forge'
 
-group = project.group
+// group/version come from gradle.properties (loaded before this script evaluates).
 version = project.version
 archivesBaseName = "OrbEdit"
 
