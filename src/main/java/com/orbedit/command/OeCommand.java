@@ -6,6 +6,8 @@ import com.orbedit.net.OrbEditNetwork;
 import com.orbedit.net.SetMaterialMessage;
 import com.orbedit.net.SetPowerMessage;
 import com.orbedit.net.SetReplaceFromMessage;
+import com.orbedit.net.PasteBlueprintMessage;
+import com.orbedit.net.SaveBlueprintMessage;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.ChatComponentText;
@@ -25,7 +27,7 @@ public class OeCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/oe <power <fill|delete|copy|replace> | mat <id> <meta> | from <id> | apply>";
+        return "/oe <power <fill|delete|copy|replace> | mat <id> <meta> | from <id> | apply | save <name> | paste <name> [rotation] [mirror]>";
     }
 
     @Override
@@ -63,6 +65,14 @@ public class OeCommand extends CommandBase {
                 reply(sender, "replace-from -> " + args[1]);
             } else if ("apply".equals(sub)) {
                 OrbEditNetwork.CHANNEL.sendToServer(new ApplyPowerMessage());
+            } else if ("save".equals(sub)) {
+                OrbEditNetwork.CHANNEL.sendToServer(new SaveBlueprintMessage(args[1]));
+                reply(sender, "saving blueprint '" + args[1] + "'...");
+            } else if ("paste".equals(sub)) {
+                int rotation = args.length > 2 ? Integer.parseInt(args[2]) : 0;
+                boolean mirror = args.length > 3 && args[3].equalsIgnoreCase("mirror");
+                OrbEditNetwork.CHANNEL.sendToServer(new PasteBlueprintMessage(args[1], rotation, mirror));
+                reply(sender, "pasting blueprint '" + args[1] + "'...");
             } else {
                 reply(sender, getCommandUsage(sender));
             }
