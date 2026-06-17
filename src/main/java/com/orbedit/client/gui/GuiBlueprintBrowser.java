@@ -3,6 +3,7 @@ package com.orbedit.client.gui;
 import com.orbedit.client.ClientBlueprintList;
 import com.orbedit.net.OrbEditNetwork;
 import com.orbedit.net.PasteBlueprintMessage;
+import com.orbedit.net.DeleteBlueprintMessage;
 import com.orbedit.net.RequestBlueprintListMessage;
 import com.orbedit.net.SaveBlueprintMessage;
 import com.orbedit.structure.BlueprintMeta;
@@ -34,6 +35,8 @@ public class GuiBlueprintBrowser extends GuiScreen {
     private GuiTextField nameField;
     private GuiButton rotationButton;
     private GuiButton mirrorButton;
+    private GuiButton deleteButton;
+    private boolean confirmingDelete = false;
 
     @Override
     public boolean doesGuiPauseGame() {
@@ -59,7 +62,10 @@ public class GuiBlueprintBrowser extends GuiScreen {
         nameField.setMaxStringLength(32);
         this.buttonList.add(new GuiButton(3, this.width / 2 - 2, saveY, 78, 20, "Save Sel."));
         this.buttonList.add(new GuiButton(4, this.width / 2 + 78, saveY, 76, 20, "Refresh"));
-        this.buttonList.add(new GuiButton(5, this.width / 2 - 50, saveY + 26, 100, 20, "Close"));
+        confirmingDelete = false;
+        this.buttonList.add(new GuiButton(5, this.width / 2 - 104, saveY + 26, 100, 20, "Close"));
+        deleteButton = new GuiButton(6, this.width / 2 + 4, saveY + 26, 100, 20, deleteLabel());
+        this.buttonList.add(deleteButton);
 
         OrbEditNetwork.CHANNEL.sendToServer(new RequestBlueprintListMessage());
     }
@@ -142,6 +148,9 @@ public class GuiBlueprintBrowser extends GuiScreen {
             int row = (mouseY - listY) / ROW_H;
             int index = scroll + row;
             if (index >= 0 && index < count) {
+                if (index != selected) {
+                    resetDeleteConfirm();
+                }
                 selected = index;
             }
         }
@@ -159,6 +168,9 @@ public class GuiBlueprintBrowser extends GuiScreen {
     @Override
     protected void actionPerformed(GuiButton button) {
         List<BlueprintMeta> entries = ClientBlueprintList.ENTRIES;
+        if (button.id != 6) {
+            resetDeleteConfirm();
+        }
         if (button.id == 0) {
             rotation = (rotation + 90) % 360;
             rotationButton.displayString = rotationLabel();
@@ -182,6 +194,20 @@ public class GuiBlueprintBrowser extends GuiScreen {
             OrbEditNetwork.CHANNEL.sendToServer(new RequestBlueprintListMessage());
         } else if (button.id == 5) {
             this.mc.displayGuiScreen(null);
+        } else if (button.id == 6) {
+            if (selected >= 0 && selected < entries.size()) {
+                if (!confirmingDelete) {
+                    confirmingDelete = true;
+                    deleteButton.displayString = deleteLabel();
+                } else {
+                    String name = entries.get(selected).name;
+                    OrbEditNetwork.CHANNEL.sendToServer(new DeleteBlueprintMessage(name));
+                    OrbEditNetwork.CHANNEL.sendToServer(new RequestBlueprintListMessage());
+                    confirmingDelete = false;
+                    selected = -1;
+                    deleteButton.displayString = deleteLabel();
+                }
+            }
         }
     }
 
@@ -191,5 +217,16 @@ public class GuiBlueprintBrowser extends GuiScreen {
 
     private String mirrorLabel() {
         return "Mirror: " + (mirror ? "On" : "Off");
+    }
+
+    private String deleteLabel() {
+        return confirmingDelete ? "Confirm Delete?" : "Delete";
+    }
+
+    private void resetDeleteConfirm() {
+        if (confirmingDelete) {
+            confirmingDelete = false;
+            deleteButton.displayString = deleteLabel();
+        }
     }
 }
