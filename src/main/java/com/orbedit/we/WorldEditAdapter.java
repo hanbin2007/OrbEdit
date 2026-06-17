@@ -9,8 +9,11 @@ import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.blocks.BaseBlock;
 import com.sk89q.worldedit.entity.Player;
 import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard;
+import com.sk89q.worldedit.extent.clipboard.Clipboard;
 import com.sk89q.worldedit.extent.clipboard.io.ClipboardFormat;
 import com.sk89q.worldedit.extent.clipboard.io.ClipboardWriter;
+import com.sk89q.worldedit.function.operation.Operation;
+import com.sk89q.worldedit.math.transform.AffineTransform;
 import com.sk89q.worldedit.forge.ForgeWorldEdit;
 import com.sk89q.worldedit.function.operation.ForwardExtentCopy;
 import com.sk89q.worldedit.function.operation.Operations;
@@ -20,8 +23,10 @@ import com.sk89q.worldedit.session.ClipboardHolder;
 import net.minecraft.entity.player.EntityPlayerMP;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Collections;
 import java.util.Set;
 
@@ -165,6 +170,41 @@ public class WorldEditAdapter {
         } finally {
             // copy reads into the clipboard only (no world mutation) — flush, do not record undo.
             edit.flushQueue();
+        }
+    }
+
+    /**
+     * Loads a .schematic and pastes it at the player's position with optional rotation (degrees,
+     * clockwise about Y) and X mirror. Recorded in WorldEdit undo. @return blocks in the blueprint.
+     */
+    public int pasteSchematic(File file, double rotationDegrees, boolean mirrorX)
+            throws WorldEditUnavailableException {
+        EditSession edit = newEditSession();
+        try {
+            Clipboard clipboard;
+            try (InputStream in = new FileInputStream(file)) {
+                clipboard = ClipboardFormat.SCHEMATIC.getReader(in)
+                    .read(wePlayer.getWorld().getWorldData());
+            }
+            AffineTransform transform = new AffineTransform().rotateY(rotationDegrees);
+            if (mirrorX) {
+                transform = transform.scale(-1.0, 1.0, 1.0);
+            }
+            ClipboardHolder holder = new ClipboardHolder(clipboard, wePlayer.getWorld().getWorldData());
+            holder.setTransform(transform);
+            Operation paste = holder.createPaste(edit, wePlayer.getWorld().getWorldData())
+                .to(wePlayer.getBlockIn())
+                .ignoreAirBlocks(false)
+                .build();
+            Operations.completeLegacy(paste);
+            return clipboard.getRegion().getArea();
+        } catch (WorldEditException e) {
+            throw new WorldEditUnavailableException("Paste failed: " + e.getMessage());
+        } catch (IOException e) {
+            throw new WorldEditUnavailableException("Could not read blueprint file: " + e.getMessage());
+        } finally {
+            // paste mutates the world — flush + record for undo.
+            finish(edit);
         }
     }
 
