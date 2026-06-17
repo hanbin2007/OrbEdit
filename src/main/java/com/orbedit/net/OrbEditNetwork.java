@@ -22,5 +22,6 @@ public final class OrbEditNetwork {
         CHANNEL.registerMessage(SetPaletteMessage.Handler.class, SetPaletteMessage.class, nextId++, Side.SERVER);
         CHANNEL.registerMessage(SetReplaceFromMessage.Handler.class, SetReplaceFromMessage.class, nextId++, Side.SERVER);
         CHANNEL.registerMessage(SaveBlueprintMessage.Handler.class, SaveBlueprintMessage.class, nextId++, Side.SERVER);
+        CHANNEL.registerMessage(PasteBlueprintMessage.Handler.class, PasteBlueprintMessage.class, nextId++, Side.SERVER);
     }
 }
