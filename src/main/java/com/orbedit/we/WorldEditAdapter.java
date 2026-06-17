@@ -12,6 +12,7 @@ import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard;
 import com.sk89q.worldedit.forge.ForgeWorldEdit;
 import com.sk89q.worldedit.function.operation.ForwardExtentCopy;
 import com.sk89q.worldedit.function.operation.Operations;
+import com.sk89q.worldedit.patterns.Pattern;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -26,6 +27,7 @@ import java.util.Set;
  * API verified against WorldEdit 6.3.1 (FalsePattern fork): setBlocks/replaceBlocks throw checked
  * MaxChangedBlocksException; getSelection throws checked IncompleteRegionException; Operations
  * .completeLegacy throws checked MaxChangedBlocksException; ClipboardHolder takes (Clipboard, WorldData).
+ * setBlocks/replaceBlocks take the LEGACY com.sk89q.worldedit.patterns.Pattern.
  */
 public class WorldEditAdapter {
 
@@ -60,6 +62,19 @@ public class WorldEditAdapter {
         }
     }
 
+    /** Fills the current selection with a WorldEdit pattern (e.g. derived from a palette). */
+    public int fill(Pattern pattern) throws WorldEditUnavailableException {
+        Region region = requireSelection();
+        EditSession edit = newEditSession();
+        try {
+            return edit.setBlocks(region, pattern);
+        } catch (MaxChangedBlocksException e) {
+            throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
+        } finally {
+            finish(edit);
+        }
+    }
+
     /** Sets the current selection to air. Returns blocks changed. */
     public int delete() throws WorldEditUnavailableException {
         return fill(0, 0); // block id 0 = air
@@ -74,10 +89,23 @@ public class WorldEditAdapter {
         EditSession edit = newEditSession();
         try {
             // WorldEdit 6.3.1 has two Pattern types; replaceBlocks(Region, Mask, Pattern) wants the
-            // legacy com.sk89q.worldedit.patterns.Pattern. Use the simpler Set<BaseBlock> overload
-            // instead. -1 metadata = match any data value of fromBlockId.
+            // legacy com.sk89q.worldedit.patterns.Pattern, not function.pattern.Pattern. Use the
+            // simpler Set<BaseBlock> overload. -1 metadata = match any data value of fromBlockId.
             Set<BaseBlock> from = Collections.singleton(new BaseBlock(fromBlockId, -1));
             return edit.replaceBlocks(region, from, new BaseBlock(toBlockId, toMetadata));
+        } catch (MaxChangedBlocksException e) {
+            throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
+        } finally {
+            finish(edit);
+        }
+    }
+
+    /** Replaces the given from-blocks within the selection using a WorldEdit pattern. */
+    public int replace(Set<BaseBlock> from, Pattern to) throws WorldEditUnavailableException {
+        Region region = requireSelection();
+        EditSession edit = newEditSession();
+        try {
+            return edit.replaceBlocks(region, from, to);
         } catch (MaxChangedBlocksException e) {
             throw new WorldEditUnavailableException("Edit too large: exceeded the block-change limit.");
         } finally {
