@@ -1,6 +1,8 @@
 package com.orbedit.proxy;
 
+import com.orbedit.client.OrbEditKeybinds;
 import com.orbedit.command.OeCommand;
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -16,6 +18,8 @@ public class ClientProxy extends CommonProxy {
     public void init(FMLInitializationEvent event) {
         super.init(event);
         ClientCommandHandler.instance.registerCommand(new OeCommand());
+        OrbEditKeybinds.register();
+        FMLCommonHandler.instance().bus().register(new OrbEditKeybinds());
     }
 
     @Override
