@@ -1,6 +1,10 @@
 package com.orbedit.structure;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Resolves blueprint file paths within a directory and sanitizes user-supplied names. Pure file
@@ -36,5 +40,43 @@ public class BlueprintRegistry {
 
     public boolean exists(String safeName) {
         return schematicFile(safeName).isFile();
+    }
+
+    /**
+     * Lists every saved blueprint by scanning the directory for *.schematic files, reading each
+     * one's .obp.nbt sidecar for dimensions. Sorted by filename. The returned meta's name is the
+     * filename stem (the canonical, already-safe name used for paste); dims default to 0 when a
+     * sidecar is missing or unreadable.
+     */
+    public List<BlueprintMeta> list() {
+        List<BlueprintMeta> out = new ArrayList<BlueprintMeta>();
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return out;
+        }
+        Arrays.sort(files);
+        for (int i = 0; i < files.length; i++) {
+            String fileName = files[i].getName();
+            if (!fileName.endsWith(".schematic")) {
+                continue;
+            }
+            String base = fileName.substring(0, fileName.length() - ".schematic".length());
+            File sidecar = sidecarFile(base);
+            int w = 0;
+            int h = 0;
+            int l = 0;
+            if (sidecar.isFile()) {
+                try {
+                    BlueprintMeta read = BlueprintSidecar.read(sidecar);
+                    w = read.width;
+                    h = read.height;
+                    l = read.length;
+                } catch (IOException e) {
+                    // corrupt/unreadable sidecar -> leave dims at 0
+                }
+            }
+            out.add(new BlueprintMeta(base, w, h, l, "", 0L));
+        }
+        return out;
     }
 }

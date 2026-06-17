@@ -2,6 +2,7 @@ package com.orbedit.structure;
 
 import org.junit.Test;
 import java.io.File;
+import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -46,5 +47,40 @@ public class BlueprintRegistryTest {
         assertFalse(r.exists("castle"));
         new File(d, "castle.schematic").createNewFile();
         assertTrue(r.exists("castle"));
+    }
+
+    @Test
+    public void list_returnsSavedBlueprintsSortedByName() throws Exception {
+        File d = tempDir();
+        BlueprintRegistry r = new BlueprintRegistry(d);
+        new File(d, "castle.schematic").createNewFile();
+        BlueprintSidecar.write(new BlueprintMeta("castle", 2, 3, 4, "zhb", 1L), r.sidecarFile("castle"));
+        new File(d, "tower.schematic").createNewFile();
+        BlueprintSidecar.write(new BlueprintMeta("tower", 5, 6, 7, "zhb", 2L), r.sidecarFile("tower"));
+        new File(d, "notes.txt").createNewFile(); // not a .schematic -> ignored
+
+        List<BlueprintMeta> list = r.list();
+        assertEquals(2, list.size());
+        assertEquals("castle", list.get(0).name);
+        assertEquals(3, list.get(0).height);
+        assertEquals("tower", list.get(1).name);
+        assertEquals(7, list.get(1).length);
+    }
+
+    @Test
+    public void list_handlesMissingSidecar() throws Exception {
+        File d = tempDir();
+        BlueprintRegistry r = new BlueprintRegistry(d);
+        new File(d, "orphan.schematic").createNewFile(); // no .obp.nbt sidecar
+        List<BlueprintMeta> list = r.list();
+        assertEquals(1, list.size());
+        assertEquals("orphan", list.get(0).name);
+        assertEquals(0, list.get(0).width); // unknown dims default to 0
+    }
+
+    @Test
+    public void list_emptyWhenNoBlueprints() {
+        List<BlueprintMeta> list = new BlueprintRegistry(tempDir()).list();
+        assertTrue(list.isEmpty());
     }
 }
