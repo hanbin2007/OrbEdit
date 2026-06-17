@@ -83,4 +83,25 @@ public class BlueprintRegistryTest {
         List<BlueprintMeta> list = new BlueprintRegistry(tempDir()).list();
         assertTrue(list.isEmpty());
     }
+
+    @Test
+    public void delete_removesSchematicAndSidecar() throws Exception {
+        File d = tempDir();
+        BlueprintRegistry r = new BlueprintRegistry(d);
+        new File(d, "castle.schematic").createNewFile();
+        BlueprintSidecar.write(new BlueprintMeta("castle", 1, 1, 1, "", 0L), r.sidecarFile("castle"));
+        assertTrue(r.exists("castle"));
+
+        boolean removed = r.delete("castle");
+
+        assertTrue(removed);
+        assertFalse(r.exists("castle"));
+        assertFalse(r.sidecarFile("castle").exists());
+    }
+
+    @Test
+    public void delete_missingBlueprintReturnsFalse() {
+        BlueprintRegistry r = new BlueprintRegistry(tempDir());
+        assertFalse(r.delete("nope"));
+    }
 }

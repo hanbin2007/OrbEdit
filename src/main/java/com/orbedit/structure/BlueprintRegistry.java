@@ -79,4 +79,22 @@ public class BlueprintRegistry {
         }
         return out;
     }
+
+    /**
+     * Deletes a blueprint's .schematic and its .obp.nbt sidecar.
+     * @param safeName the already-sanitized name (callers from user input should call safeName() first).
+     * @return true if the .schematic existed and was removed.
+     */
+    public boolean delete(String safeName) {
+        File schematic = schematicFile(safeName);
+        File sidecar = sidecarFile(safeName);
+        boolean existed = schematic.isFile();
+        if (existed) {
+            schematic.delete();
+        }
+        if (sidecar.isFile()) {
+            sidecar.delete();
+        }
+        return existed;
+    }
 }
