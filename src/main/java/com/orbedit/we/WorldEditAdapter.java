@@ -9,6 +9,8 @@ import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.blocks.BaseBlock;
 import com.sk89q.worldedit.entity.Player;
 import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard;
+import com.sk89q.worldedit.extent.clipboard.io.ClipboardFormat;
+import com.sk89q.worldedit.extent.clipboard.io.ClipboardWriter;
 import com.sk89q.worldedit.forge.ForgeWorldEdit;
 import com.sk89q.worldedit.function.operation.ForwardExtentCopy;
 import com.sk89q.worldedit.function.operation.Operations;
@@ -17,6 +19,9 @@ import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import net.minecraft.entity.player.EntityPlayerMP;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.Collections;
 import java.util.Set;
 
@@ -133,6 +138,34 @@ public class WorldEditAdapter {
             edit.flushQueue();
         }
         return region.getArea();
+    }
+
+    /**
+     * Copies the current selection into a clipboard and writes it to a .schematic file.
+     * @return the selection Region (for sizing metadata).
+     */
+    public Region writeSelectionSchematic(File file) throws WorldEditUnavailableException {
+        Region region = requireSelection();
+        EditSession edit = newEditSession();
+        try {
+            BlockArrayClipboard clipboard = new BlockArrayClipboard(region);
+            clipboard.setOrigin(region.getMinimumPoint());
+            ForwardExtentCopy copyOp =
+                new ForwardExtentCopy(edit, region, clipboard, region.getMinimumPoint());
+            Operations.completeLegacy(copyOp);
+            try (FileOutputStream out = new FileOutputStream(file);
+                 ClipboardWriter writer = ClipboardFormat.SCHEMATIC.getWriter(out)) {
+                writer.write(clipboard, wePlayer.getWorld().getWorldData());
+            }
+            return region;
+        } catch (WorldEditException e) {
+            throw new WorldEditUnavailableException("Capture failed: " + e.getMessage());
+        } catch (IOException e) {
+            throw new WorldEditUnavailableException("Could not write blueprint file: " + e.getMessage());
+        } finally {
+            // copy reads into the clipboard only (no world mutation) — flush, do not record undo.
+            edit.flushQueue();
+        }
     }
 
     private EditSession newEditSession() {
