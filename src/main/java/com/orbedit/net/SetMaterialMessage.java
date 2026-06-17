@@ -8,7 +8,7 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 
-/** Client -> server: set the player's current material (block id + metadata). */
+/** Client -> server: set the player's material as a single-entry palette (used by /oe mat). */
 public class SetMaterialMessage implements IMessage {
     private int blockId;
     private int meta;
@@ -47,7 +47,7 @@ public class SetMaterialMessage implements IMessage {
             ServerThreadQueue.enqueue(new Runnable() {
                 @Override
                 public void run() {
-                    SessionManager.INSTANCE.get(player.getUniqueID()).setMaterial(msg.blockId, msg.meta);
+                    SessionManager.INSTANCE.get(player.getUniqueID()).getPalette().setSingle(msg.blockId, msg.meta);
                 }
             });
             return null;

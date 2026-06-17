@@ -6,8 +6,12 @@ package com.orbedit.core;
  */
 public class PlayerSession {
     private Power activePower = Power.FILL;
-    private int materialId = 1; // stone
-    private int materialMeta = 0;
+    private final Palette palette = new Palette();
+    private int replaceFromId = 1; // stone
+
+    public PlayerSession() {
+        palette.setSingle(1, 0); // default: single stone
+    }
 
     public Power getActivePower() {
         return activePower;
@@ -17,16 +21,16 @@ public class PlayerSession {
         this.activePower = power;
     }
 
-    public int getMaterialId() {
-        return materialId;
+    /** The player's weighted material palette (mutated in place). */
+    public Palette getPalette() {
+        return palette;
     }
 
-    public int getMaterialMeta() {
-        return materialMeta;
+    public int getReplaceFromId() {
+        return replaceFromId;
     }
 
-    public void setMaterial(int id, int meta) {
-        this.materialId = id;
-        this.materialMeta = meta;
+    public void setReplaceFromId(int id) {
+        this.replaceFromId = id;
     }
 }

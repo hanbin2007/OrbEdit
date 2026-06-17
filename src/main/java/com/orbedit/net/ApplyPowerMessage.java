@@ -4,6 +4,7 @@ import com.orbedit.core.Permissions;
 import com.orbedit.core.PlayerSession;
 import com.orbedit.core.ServerThreadQueue;
 import com.orbedit.core.SessionManager;
+import com.orbedit.we.PaletteToPattern;
 import com.orbedit.we.WorldEditAdapter;
 import com.orbedit.we.WorldEditUnavailableException;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -50,9 +51,29 @@ public class ApplyPowerMessage implements IMessage {
             try {
                 int changed;
                 switch (session.getActivePower()) {
-                    case FILL:
-                        changed = adapter.fill(session.getMaterialId(), session.getMaterialMeta());
+                    case FILL: {
+                        com.sk89q.worldedit.patterns.Pattern pattern =
+                            PaletteToPattern.toPattern(session.getPalette());
+                        if (pattern == null) {
+                            reply(player, "Your palette is empty.");
+                            return;
+                        }
+                        changed = adapter.fill(pattern);
                         break;
+                    }
+                    case REPLACE: {
+                        com.sk89q.worldedit.patterns.Pattern pattern =
+                            PaletteToPattern.toPattern(session.getPalette());
+                        if (pattern == null) {
+                            reply(player, "Your palette is empty.");
+                            return;
+                        }
+                        java.util.Set<com.sk89q.worldedit.blocks.BaseBlock> from =
+                            java.util.Collections.singleton(
+                                new com.sk89q.worldedit.blocks.BaseBlock(session.getReplaceFromId(), -1));
+                        changed = adapter.replace(from, pattern);
+                        break;
+                    }
                     case DELETE:
                         changed = adapter.delete();
                         break;
