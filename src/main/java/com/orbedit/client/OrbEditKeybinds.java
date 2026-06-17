@@ -1,6 +1,7 @@
 package com.orbedit.client;
 
 import com.orbedit.client.gui.GuiPalette;
+import com.orbedit.client.gui.GuiBlueprintBrowser;
 import com.orbedit.client.gui.GuiPowerWheel;
 import com.orbedit.net.ApplyPowerMessage;
 import com.orbedit.net.OrbEditNetwork;
@@ -19,11 +20,14 @@ public class OrbEditKeybinds {
         new KeyBinding("key.orbedit.wheel", Keyboard.KEY_R, "key.categories.orbedit");
     public static final KeyBinding APPLY =
         new KeyBinding("key.orbedit.apply", Keyboard.KEY_G, "key.categories.orbedit");
+    public static final KeyBinding OPEN_BROWSER =
+        new KeyBinding("key.orbedit.browser", Keyboard.KEY_B, "key.categories.orbedit");
 
     public static void register() {
         ClientRegistry.registerKeyBinding(OPEN_PALETTE);
         ClientRegistry.registerKeyBinding(OPEN_WHEEL);
         ClientRegistry.registerKeyBinding(APPLY);
+        ClientRegistry.registerKeyBinding(OPEN_BROWSER);
     }
 
     @SubscribeEvent
@@ -36,6 +40,9 @@ public class OrbEditKeybinds {
         }
         if (APPLY.isPressed()) {
             OrbEditNetwork.CHANNEL.sendToServer(new ApplyPowerMessage());
+        }
+        if (OPEN_BROWSER.isPressed()) {
+            Minecraft.getMinecraft().displayGuiScreen(new GuiBlueprintBrowser());
         }
     }
 }
