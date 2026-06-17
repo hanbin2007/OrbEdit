@@ -1,6 +1,7 @@
 package com.orbedit.net;
 
 import com.orbedit.core.PlayerSession;
+import com.orbedit.core.Permissions;
 import com.orbedit.core.Power;
 import com.orbedit.core.ServerThreadQueue;
 import com.orbedit.core.SessionManager;
@@ -41,6 +42,9 @@ public class SetPowerMessage implements IMessage {
             ServerThreadQueue.enqueue(new Runnable() {
                 @Override
                 public void run() {
+                    if (!Permissions.canEdit(player)) {
+                        return;
+                    }
                     Power[] powers = Power.values();
                     if (msg.powerOrdinal < 0 || msg.powerOrdinal >= powers.length) {
                         return;

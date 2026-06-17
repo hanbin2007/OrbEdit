@@ -1,6 +1,8 @@
 package com.orbedit.net;
 
+import com.orbedit.core.BlockIds;
 import com.orbedit.core.Palette;
+import com.orbedit.core.Permissions;
 import com.orbedit.core.ServerThreadQueue;
 import com.orbedit.core.SessionManager;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -47,10 +49,10 @@ public class SetPaletteMessage implements IMessage {
         }
     }
 
-    /** Writes this message's slots into the given palette (empty ids clear the slot). */
+    /** Writes this message's slots into the given palette (empty/invalid ids clear the slot). */
     public void applyTo(Palette palette) {
         for (int i = 0; i < Palette.SIZE; i++) {
-            if (ids[i] < 0) {
+            if (ids[i] < 0 || !BlockIds.isValidId(ids[i]) || !BlockIds.isValidMeta(metas[i])) {
                 palette.clearSlot(i);
             } else {
                 palette.setSlot(i, ids[i], metas[i], weights[i]);
@@ -65,6 +67,9 @@ public class SetPaletteMessage implements IMessage {
             ServerThreadQueue.enqueue(new Runnable() {
                 @Override
                 public void run() {
+                    if (!Permissions.canEdit(player)) {
+                        return;
+                    }
                     msg.applyTo(SessionManager.INSTANCE.get(player.getUniqueID()).getPalette());
                 }
             });
