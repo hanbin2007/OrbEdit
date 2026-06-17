@@ -5,6 +5,7 @@ import com.orbedit.net.ApplyPowerMessage;
 import com.orbedit.net.OrbEditNetwork;
 import com.orbedit.net.SetMaterialMessage;
 import com.orbedit.net.SetPowerMessage;
+import com.orbedit.net.SetReplaceFromMessage;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.ChatComponentText;
@@ -13,12 +14,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * CLIENT-side command that drives the networked path (registered via ClientCommandHandler):
- *   /oe power <fill|delete|copy>   -> SetPowerMessage
- *   /oe mat <id> <meta>            -> SetMaterialMessage
- *   /oe apply                      -> ApplyPowerMessage
- * Server feedback (block counts / errors) arrives as a chat message from the server.
- * REPLACE arrives in Phase 3 with the palette.
+ * CLIENT-side command driving the networked path (registered via ClientCommandHandler):
+ *   /oe power <fill|delete|copy|replace>  /oe mat <id> <meta>  /oe from <id>  /oe apply
  */
 public class OeCommand extends CommandBase {
     @Override
@@ -28,17 +25,17 @@ public class OeCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/oe <power <fill|delete|copy> | mat <id> <meta> | apply>";
+        return "/oe <power <fill|delete|copy|replace> | mat <id> <meta> | from <id> | apply>";
     }
 
     @Override
-    public List getCommandAliases() { // raw List to match CommandBase's 1.7.10 signature
+    public List getCommandAliases() {
         return Arrays.asList("orbedit");
     }
 
     @Override
     public boolean canCommandSenderUseCommand(ICommandSender sender) {
-        return true; // client command; the server gates the actual edit via Permissions
+        return true;
     }
 
     @Override
@@ -52,7 +49,7 @@ public class OeCommand extends CommandBase {
             if ("power".equals(sub)) {
                 Power power = Power.fromName(args[1]);
                 if (power == null) {
-                    reply(sender, "Unknown power. Use fill|delete|copy.");
+                    reply(sender, "Unknown power. Use fill|delete|copy|replace.");
                     return;
                 }
                 OrbEditNetwork.CHANNEL.sendToServer(new SetPowerMessage(power));
@@ -61,6 +58,9 @@ public class OeCommand extends CommandBase {
                 OrbEditNetwork.CHANNEL.sendToServer(
                     new SetMaterialMessage(Integer.parseInt(args[1]), Integer.parseInt(args[2])));
                 reply(sender, "material -> " + args[1] + ":" + args[2]);
+            } else if ("from".equals(sub)) {
+                OrbEditNetwork.CHANNEL.sendToServer(new SetReplaceFromMessage(Integer.parseInt(args[1])));
+                reply(sender, "replace-from -> " + args[1]);
             } else if ("apply".equals(sub)) {
                 OrbEditNetwork.CHANNEL.sendToServer(new ApplyPowerMessage());
             } else {
