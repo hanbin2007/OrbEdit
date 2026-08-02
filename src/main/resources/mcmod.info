@@ -10,7 +10,7 @@
     "credits": "FalsePattern for WorldEdit Enhanced and FalsePatternLib",
     "logoFile": "",
     "screenshots": [],
-    "requiredMods": ["falsepatternlib", "worldedit"],
-    "dependencies": ["falsepatternlib", "worldedit"]
+    "requiredMods": ["worldedit"],
+    "dependencies": ["worldedit"]
   }
 ]

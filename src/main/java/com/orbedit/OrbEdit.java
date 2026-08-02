@@ -13,7 +13,13 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     modid = OrbEdit.MODID,
     name = OrbEdit.NAME,
     version = OrbEdit.VERSION,
-    dependencies = "required-after:falsepatternlib;required-after:worldedit",
+    // WorldEdit is the only hard dependency: it is a real FML @Mod (modid "worldedit") and it
+    // itself hard-requires FalsePatternLib, so whenever worldedit is present fplib's classes are
+    // already on the classpath. In the GTNH/RFB stack FalsePatternLib is loaded as a *library*
+    // (via the "FalsePatternLib DepLoader"), NOT as an FML @Mod, so "required-after:falsepatternlib"
+    // can never be satisfied and would block OrbEdit from loading. Keep it as a soft "after:" so
+    // load-ordering is still respected in packs where fplib happens to register as a mod.
+    dependencies = "required-after:worldedit;after:falsepatternlib",
     acceptableRemoteVersions = "*"
 )
 public class OrbEdit {
